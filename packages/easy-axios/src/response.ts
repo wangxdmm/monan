@@ -12,7 +12,7 @@ import type {
   UnionBack,
 } from './share'
 import { isArray, isObject, isString } from '@monan/shared'
-import { handleTypes } from './share'
+import { getStaleKeyValue, handleTypes } from './share'
 
 export function genHandleResponse<T>(http: Restful<T>) {
   function isSysError<T = any>(x: any): x is SysError<T> {
@@ -30,18 +30,16 @@ export function genHandleResponse<T>(http: Restful<T>) {
     if (!config) {
       return true
     }
-    const versionGetter = config.monanOptions?.staleKey
-    const preVersion = config.__M_pre_stale_key
-    if (versionGetter == null || preVersion == null) {
+    const staleKey = config.monanOptions?.staleKey
+    const preStaleKey = config.__M_preStaleKey
+    if (staleKey == null || preStaleKey == null) {
       return true
     }
-    const nv = versionGetter()
-    if (preVersion !== nv) {
-      console.warn(
-        `version has changed: [${preVersion.toString()}]->[${nv.toString()}]`,
-      )
+    const nv = getStaleKeyValue(staleKey)
+    if (preStaleKey !== nv) {
+      console.warn(`version has changed: [${preStaleKey.toString()}]->[${nv.toString()}]`)
     }
-    return preVersion === nv
+    return preStaleKey === nv
   }
 
   function handleResponse<T extends UnionBack<any>>(
@@ -64,9 +62,9 @@ export function genHandleResponse<T>(http: Restful<T>) {
       notify: () => ({}),
       response: isSysError(res) ? res.error.response! : res,
       stale: !isSame(res),
-      consThen: (fn) => {
+      freshThen: (fn) => {
         if (!resResult.stale) {
-          fn()
+          fn?.()
         }
       },
     }
@@ -138,7 +136,7 @@ export function genHandleResponse<T>(http: Restful<T>) {
         mesHash.success.message = messageOrOptions
       }
       else if (isArray(messageOrOptions)) {
-        ;[...handleTypes].forEach((k, index) => {
+        [...handleTypes].forEach((k, index) => {
           if (messageOrOptions[index] !== undefined) {
             mesHash[k as HandleType].message = messageOrOptions[index]
           }
@@ -154,12 +152,9 @@ export function genHandleResponse<T>(http: Restful<T>) {
       }
       else {
         if (result) {
-          http.showSuccessMessageTip(
-            getMessage('success') || defaultSuccessMessage,
-            {
-              response: res,
-            },
-          )
+          http.showSuccessMessageTip(getMessage('success') || defaultSuccessMessage, {
+            response: res,
+          })
         }
         else {
           http.showErrorMessageTip(getMessage('fail'), {
@@ -190,9 +185,7 @@ export function genHandleResponse<T>(http: Restful<T>) {
       token: string
     },
     after?: AnyFn,
-    onRequest?: (context: {
-      req: Promise<ResponseResult<UnionBack<T>>>
-    }) => void,
+    onRequest?: (context: { req: Promise<ResponseResult<UnionBack<T>>> }) => void,
   ) {
     const fn = (config?: HandleResponseConfig) => {
       const req = new Promise<ResponseResult<UnionBack<T>>>((resolve) => {

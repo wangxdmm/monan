@@ -9,7 +9,7 @@ import type {
 } from 'axios'
 import type { Restful } from './restful'
 import type { SetupAxios } from './setupAxios'
-import { isDef, isObject } from '@monan/shared'
+import { genUid, isDef, isObject } from '@monan/shared'
 
 export const monanSymbol = Symbol('__monan_axios__')
 export const ContentTypeKey = 'Content-Type'
@@ -157,8 +157,18 @@ export type RequestStaleKey = string | number | symbol
 
 export const DEFAULT_VERSION = `__M_VERSION_1`
 
+export function getStaleKeyValue(fn: () => RequestStaleKey) {
+  try {
+    return fn?.()
+  }
+  catch (error) {
+    console.error(`[easy-axios]:`, error)
+    return genUid(`__M_stale_error`)
+  }
+}
+
 export type Config<D = any> = AxiosRequestConfig<D> & {
-  __M_pre_stale_key?: RequestStaleKey
+  __M_preStaleKey?: RequestStaleKey
   __M_reverse?: boolean
   __M_spy?: AnyFn
   monanOptions?: {
@@ -294,7 +304,7 @@ export interface ResponseResult<
       | string
       | [success?: string, fail?: string, sysError?: string],
   ) => void
-  consThen: (fn: () => void) => void
+  freshThen: (fn: () => void) => void
 }
 
 export type NotificationObjectType = Partial<

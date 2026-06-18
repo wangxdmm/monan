@@ -12,7 +12,6 @@
       "DOM.Iterable"
     ],
     "useDefineForClassFields": true,
-    "baseUrl": "./",
     "customConditions": [
       "development"
     ],

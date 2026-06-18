@@ -103,14 +103,14 @@ export function isServer(): boolean {
   return typeof window === 'undefined'
 }
 
-export function isSymbol<T = symbol>(x: unknown): x is T {
+export function isSymbol<T = symbol>(x: any): x is T {
   return typeof x === 'symbol'
 }
 
-export function isSet<T = unknown>(x: unknown): x is Set<T> {
+export function isSet<T = unknown>(x: any): x is Set<T> {
   return !!(x && x instanceof Set)
 }
 
-export function isMap<K, V>(x: unknown): x is Map<K, V> {
+export function isMap<T>(x: any): x is T {
   return !!(x && x instanceof Map)
 }
