@@ -718,4 +718,61 @@ describe('restful', async () => {
       }, 2000)
     })
   })
+
+  it('stale is true when version changes', () => {
+    let version = 1
+    const staleKey = () => version
+
+    const api = http.create<
+      [defineAPI<'get', { name: string }, { name: string }>]
+    >('.', ['get::/->get'])
+
+    return new Promise((resolve) => {
+      const freshThenFn = vi.fn()
+
+      api.get(
+        { name: '1' },
+        { monanOptions: { staleKey } },
+      )({ notificationDelay: true }).then(({ stale, freshThen }) => {
+        expect(stale).toBe(true)
+        freshThen(freshThenFn)
+        expect(freshThenFn).not.toHaveBeenCalled()
+        resolve(true)
+      })
+
+      moxios.wait(() => {
+        version = 2
+        const request = moxios.requests.mostRecent()
+        request.respondWith(success())
+      })
+    })
+  })
+
+  it('stale is false when version is unchanged and freshThen is called', () => {
+    const version = 1
+    const staleKey = () => version
+
+    const api = http.create<
+      [defineAPI<'get', { name: string }, { name: string }>]
+    >('.', ['get::/->get'])
+
+    return new Promise((resolve) => {
+      const freshThenFn = vi.fn()
+
+      api.get(
+        { name: '1' },
+        { monanOptions: { staleKey } },
+      )({ notificationDelay: true }).then(({ stale, freshThen }) => {
+        expect(stale).toBe(false)
+        freshThen(freshThenFn)
+        expect(freshThenFn).toHaveBeenCalledTimes(1)
+        resolve(true)
+      })
+
+      moxios.wait(() => {
+        const request = moxios.requests.mostRecent()
+        request.respondWith(success())
+      })
+    })
+  })
 })
