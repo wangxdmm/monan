@@ -23,19 +23,19 @@
     "@antfu/eslint-config": "5.4.1",
     "@types/moxios": "0.4.17",
     "@types/node": "24.5.2",
-    "eslint": "^9.21.0",
-    "eslint-plugin-format": "^1.0.2",
+    "eslint": "^9.39.5",
+    "eslint-plugin-format": "^1.5.0",
     "moxios": "^0.4.0",
-    "prettier": "^3.5.2",
-    "prettier-plugin-jsdoc": "^1.3.2",
+    "prettier": "^3.10.3",
+    "prettier-plugin-jsdoc": "^1.8.1",
     "rollup-plugin-pure": "0.4.0",
-    "taze": "19.7.0",
+    "taze": "19.17.2",
     "typescript": "^6.0.3",
-    "unbuild": "^3.3.1",
+    "unbuild": "^3.6.1",
     "vitest": "^3.0.7"
   },
   "volta": {
-    "node": "24.13.0",
-    "pnpm": "10.33.3"
+    "node": "24.24.0",
+    "pnpm": "10.34.10"
   }
 }
