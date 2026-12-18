@@ -105,6 +105,39 @@ describe('restful', async () => {
     moxios.uninstall(http.instance)
   })
 
+  it('treats a 404 response as success when isSuccess accepts it', async () => {
+    const api = http.create<
+      [defineAPI<'get', void, { name: string }>]
+    >('.', ['get()::/missing->get'])
+
+    const responsePromise = api.get()({
+      notificationDelay: true,
+      isSuccess: response => response.status === 404,
+    })
+
+    await new Promise<void>((resolve) => {
+      moxios.wait(() => {
+        moxios.requests.mostRecent().respondWith({
+          status: 404,
+          response: {
+            success: false,
+            message: 'not found',
+            data: {
+              name: 'fallback',
+            },
+          },
+        }).then(() => resolve())
+      })
+    })
+
+    const response = await responsePromise
+
+    expect(response.result).toBe(true)
+    expect(response.backData).toEqual({ name: 'fallback' })
+    expect(response.sysError).toBeUndefined()
+    expect(response.response.status).toBe(404)
+  })
+
   it('notify is ok', async () => {
     const fn = vi.fn()
 

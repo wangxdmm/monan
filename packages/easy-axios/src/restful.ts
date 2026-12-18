@@ -14,7 +14,13 @@ import type {
 import { get, isDef, isFormData, isString, noop, set } from '@monan/shared'
 import { hash } from 'ohash'
 import { SetupAxios } from './setupAxios'
-import { ContentTypeEnum, ContentTypeKey, DEFAULT_VERSION, getStaleKeyValue, monanSymbol } from './share'
+import {
+  ContentTypeEnum,
+  ContentTypeKey,
+  DEFAULT_VERSION,
+  getStaleKeyValue,
+  monanSymbol,
+} from './share'
 
 export const WHEN_INJECT_PARAM_NO_ID_ERROR_DES
   = 'When your def match /a/b/{something},you should specifically give a alterName by use /a/b/{something}->alterName'
@@ -282,15 +288,17 @@ export class Restful<T> extends SetupAxios<T> {
                       __M_skip: true,
                     })
                 return new Promise((resolve) => {
-                  req.then((result) => {
-                    resolve(result)
-                  }).finally(() => {
-                    this.reduceDuplicatedCount(requestToken)
-                    const num = this.requestCount.get(requestToken) || -1
-                    if (num === 0) {
-                      this.requestResult.delete(requestToken)
-                    }
-                  })
+                  req
+                    .then((result) => {
+                      resolve(result)
+                    })
+                    .finally(() => {
+                      this.reduceDuplicatedCount(requestToken)
+                      const num = this.requestCount.get(requestToken) || -1
+                      if (num === 0) {
+                        this.requestResult.delete(requestToken)
+                      }
+                    })
                 })
               }
             }

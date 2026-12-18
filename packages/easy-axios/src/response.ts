@@ -1,4 +1,5 @@
 import type { AnyFn } from '@monan/types'
+import type { AxiosResponse } from 'axios'
 import type { Restful } from './restful'
 import type {
   BatchBackType,
@@ -55,12 +56,16 @@ export function genHandleResponse<T>(http: Restful<T>) {
       configIn || {},
     )
     const { getBackData, getMessage, isSuccess, defaultSuccessMessage } = config
+    const response: AxiosResponse | undefined = isSysError(res)
+      ? res.error.response
+      : res as AxiosResponse
+    const result = !!response && !!isSuccess?.(response)
     const resResult: ResponseResult<T> = {
       // TODO improve type
       skip: (res as any)?.__M_skip === true,
-      result: isSysError(res) ? false : !!isSuccess?.(res),
+      result,
       notify: () => ({}),
-      response: isSysError(res) ? res.error.response! : res,
+      response: response!,
       stale: !isSame(res),
       freshThen: (fn) => {
         if (!resResult.stale) {
@@ -68,9 +73,7 @@ export function genHandleResponse<T>(http: Restful<T>) {
         }
       },
     }
-    const { result } = resResult
-
-    if (isSysError(res)) {
+    if (isSysError(res) && !result) {
       // resResult.response = res.error.response;
       resResult.sysError = getBackData?.({
         type: 'systemError',
@@ -86,25 +89,25 @@ export function genHandleResponse<T>(http: Restful<T>) {
     else {
       // resResult.response = res;
       if (!result) {
-        resResult.error = res.data // getBackData!(HandleEnum.FAIL, res);
+        resResult.error = response!.data // getBackData!(HandleEnum.FAIL, res);
         resResult.message = getMessage?.({
           type: 'fail',
-          res,
+          res: response!,
           http,
         })
       }
       else {
         resResult.backData = getBackData?.({
           type: 'success',
-          res,
+          res: response!,
           http,
         }) as ResponseResult<T>['backData']
         resResult.message = getMessage?.({
           type: 'success',
-          res,
+          res: response!,
           http,
         })
-        resResult.wholeData = res.data
+        resResult.wholeData = response!.data
       }
     }
 
@@ -145,7 +148,7 @@ export function genHandleResponse<T>(http: Restful<T>) {
 
       const getMessage = (index: HandleType) =>
         Object.assign({ message: resResult.message }, mesHash[index])
-      if (isSysError(res)) {
+      if (isSysError(res) && !result) {
         http.showErrorMessageTip(getMessage('systemError'), {
           response: res.error.response,
         })
@@ -153,12 +156,12 @@ export function genHandleResponse<T>(http: Restful<T>) {
       else {
         if (result) {
           http.showSuccessMessageTip(getMessage('success') || defaultSuccessMessage, {
-            response: res,
+            response,
           })
         }
         else {
           http.showErrorMessageTip(getMessage('fail'), {
-            response: res,
+            response,
           })
         }
       }

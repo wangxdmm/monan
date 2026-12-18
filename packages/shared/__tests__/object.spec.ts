@@ -1,11 +1,58 @@
-import { describe, expect, it } from 'vitest'
-import { easyTrans, get, isDef, isObject, set, transAttr } from '../src/index'
+import { describe, expect, it, vi } from 'vitest'
+import {
+  easyTrans,
+  get,
+  isDef,
+  isObject,
+  set,
+  toMap,
+  transAttr,
+} from '../src/index'
 
 describe('object', async () => {
   it('transAttr', () => {
     const obj: { a?: number } = {}
     const back = transAttr(obj, { a: { alterVal: 22 } })
     expect(back.a).toBe(22)
+  })
+
+  it('toMap', () => {
+    const list = [
+      { id: 'first', meta: { key: 'a' } },
+      { id: 'second', meta: { key: 'b' } },
+    ]
+
+    expect(toMap(list, 'id')).toEqual({
+      first: list[0],
+      second: list[1],
+    })
+    expect(toMap(list, ['meta', 'key'])).toEqual({
+      a: list[0],
+      b: list[1],
+    })
+    expect(toMap(list, item => item.id)).toEqual({
+      first: list[0],
+      second: list[1],
+    })
+  })
+
+  it('toMap uses indexes as values when useIndex is true', () => {
+    const list = [{ id: 'first' }, { id: 'second' }]
+
+    expect(toMap(list, 'id', true)).toEqual({
+      first: 0,
+      second: 1,
+    })
+  })
+
+  it('toMap skips items with an invalid key', () => {
+    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const list = [{ id: 'first' }, { id: undefined }]
+
+    expect(toMap(list, 'id')).toEqual({ first: list[0] })
+    expect(consoleError).toHaveBeenCalledOnce()
+
+    consoleError.mockRestore()
   })
 
   it('easyTrans', () => {
